@@ -61,7 +61,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none
 .ag .eazy{background:#B71C3C;font-weight:600;font-size:16px;letter-spacing:-.01em}.ag .gin{flex:0 0 100%;text-align:center;font-size:11.5px;letter-spacing:.06em;color:var(--gold2);margin-top:2px}.ag .gin b{color:#F44322;font-weight:600}
 .ag .zomato{background:#E23744}.ag .swiggy{background:#FC8019}
 .ag small{display:none}
-.gate{display:none;max-width:390px;width:100%;margin:14px auto 0;padding:16px 16px 14px;border-radius:18px;border:1.5px solid var(--gold);background:linear-gradient(160deg,rgba(217,169,58,.16),rgba(0,0,0,.35));text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.gate{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:15;margin:0;padding:16px 16px 14px;border-radius:18px;border:1.5px solid var(--gold);background:linear-gradient(160deg,rgba(217,169,58,.16),rgba(0,0,0,.35));text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .gate.on{display:block}.gate h3{font-family:var(--serif);font-size:18px;color:var(--gold2);margin-bottom:2px}.gate p.s{font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.5}
 .gate label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:8px 0 4px}
 .gate input[type=text],.gate input[type=tel]{width:100%;padding:12px 14px;border-radius:12px;border:1.2px solid rgba(217,169,58,.6);background:#141414;color:#fff;font-size:15px;font-family:inherit;outline:none}
@@ -72,7 +72,8 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none
 .gate .msg{min-height:16px;margin-top:8px;font-size:12px;color:#ff9b73}.gate .msg.ok{color:#9be58f}
 .gate .otp{display:none}.gate .otp.on{display:block}
 .gate .lnk{display:block;margin:8px auto 0;font-size:12px;color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
-.gate.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.gate.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translate(calc(-50% - 8px),-50%)}40%,80%{transform:translate(calc(-50% + 8px),-50%)}}
+body.gating:before{content:"";position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .zonebtn{display:none}body.adda .zonebtn{display:inline-block}body.adda button.ic.zonebtn{display:flex}
 .zonebadge{display:none;margin-top:8px;padding:6px 16px;border-radius:30px;border:1px solid #7fd8cf;color:#7fd8cf;font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:500;background:rgba(127,216,207,.1)}
 body.adda .zonebadge{display:inline-block}
@@ -743,15 +744,15 @@ if(ZONE==='adda'){$('#topT').textContent='Adda Menu';const im=$('#infoModal');co
 const GATE_ON=!!CFG.API_URL;let UNLOCKED=!GATE_ON;
 (function(){
   if(!GATE_ON)return;
-  const gate=$('#gate'),msg=$('#gMsg'),cta=document.querySelector('.cta');
+  const gate=$('#gate'),msg=$('#gMsg'),cta=document.querySelector('.cta');document.body.appendChild(gate);
   const post=(a,d,rid)=>fetch(CFG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a,zone:ZONE,rid},d||{}))}).then(r=>r.text()).then(x=>{try{return JSON.parse(x)}catch(e){console.warn('JC menu: the service returned a non-JSON reply (deployment access must be "Anyone" and config.js must hold URL-1):',x.slice(0,200));throw new Error('notjson')}});
   const jsonp=(a,d,rid)=>new Promise((res,rej)=>{const cb='jc'+Math.random().toString(36).slice(2),s=document.createElement('script');let fin=false;const end=()=>{fin=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};const tm=setTimeout(()=>{if(!fin){end();rej(new Error('net'))}},10000);window[cb]=r=>{end();res(r)};s.onerror=()=>{if(!fin){end();rej(new Error('net'))}};s.src=CFG.API_URL+(CFG.API_URL.indexOf('?')<0?'?':'&')+'callback='+cb+'&d='+encodeURIComponent(JSON.stringify(Object.assign({a,zone:ZONE,rid},d||{})));document.head.appendChild(s)});
   const api=(a,d)=>{const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);return post(a,d,rid).catch(e=>{if(e&&e.message==='notjson')throw e;console.warn('JC menu: normal call failed, trying the backup method',e);return jsonp(a,d,rid)})};
   const netMsg=e=>e&&e.message==='notjson'?'The registration service is not set up correctly yet. Please tell our staff.':'We could not reach the registration service. Please check your internet connection and try again.';
   const say=(t,ok)=>{msg.textContent=t||'';msg.classList.toggle('ok',!!ok)};
   const ERR={rate:'Too many attempts. Please try again after some time.',otp:'That OTP is not correct. Please check and try again.',exp:'The OTP has expired. Please request a new one.',mobile:'Please enter a valid 10-digit Indian mobile number.',name:'Please enter your full name.',sms:'We could not send the OTP right now. Please try again shortly.',auth:'Please verify your number again.',busy:'Please wait a few seconds before requesting another OTP.',fake:'Please enter your genuine mobile number.',setup:'The registration service is not ready yet. Please tell our staff.',bad:'Something went wrong. Please try again.'};
-  const lock=()=>{UNLOCKED=false;gate.classList.add('on');cta.style.display='none'};
-  const unlock=()=>{UNLOCKED=true;gate.classList.remove('on');cta.style.display=''};
+  const lock=()=>{UNLOCKED=false;gate.classList.add('on');document.body.classList.add('gating');cta.style.display='none'};
+  const unlock=()=>{UNLOCKED=true;gate.classList.remove('on');document.body.classList.remove('gating');cta.style.display=''};
   function done(r){try{localStorage.setItem('jc_sess',JSON.stringify({t:r.token,name:r.name}))}catch(e){};SESS={t:r.token,name:r.name};unlock();greet();say('')}
   let timer=null;function cool(n){const b=$('#gResend');b.disabled=true;clearInterval(timer);let k=n;b.textContent='Resend OTP in '+k+'s';timer=setInterval(()=>{k--;if(k<=0){clearInterval(timer);b.disabled=false;b.textContent='Resend OTP'}else b.textContent='Resend OTP in '+k+'s'},1000)}
   function send(){
